@@ -1,0 +1,2844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Report - vulnerable-app</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #12121a;
+            --bg-card: #1a1a24;
+            --bg-card-hover: #22222e;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #2d2d3a;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.3);
+            --critical: #ef4444;
+            --critical-bg: rgba(239, 68, 68, 0.1);
+            --high: #f97316;
+            --high-bg: rgba(249, 115, 22, 0.1);
+            --medium: #eab308;
+            --medium-bg: rgba(234, 179, 8, 0.1);
+            --low: #22c55e;
+            --low-bg: rgba(34, 197, 94, 0.1);
+            --info: #3b82f6;
+            --info-bg: rgba(59, 130, 246, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 3rem 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 3rem;
+            position: relative;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--accent) 0%, #8b5cf6 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .logo-text {
+            font-size: 1.75rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .project-name {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .scan-time {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .stat-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        
+        .stat-value.grade {
+            color: #dc2626;
+            text-shadow: 0 0 30px #dc262640;
+        }
+        
+        /* Grade Card */
+        .grade-card {
+            background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .grade-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, #dc262610 0%, transparent 50%);
+            pointer-events: none;
+        }
+        
+        .grade-details {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+        
+        .grade-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            border: 4px solid #dc2626;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #dc2626;
+            box-shadow: 0 0 20px #dc262640;
+        }
+        
+        .score-bar {
+            flex: 1;
+        }
+        
+        .score-bar-bg {
+            height: 12px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .score-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #dc2626 0%, #dc2626cc 100%);
+            border-radius: 6px;
+            transition: width 1s ease;
+        }
+        
+        .score-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.5rem;
+        }
+        
+        /* Severity Breakdown */
+        .severity-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .severity-item {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 12px;
+            background: var(--bg-primary);
+        }
+        
+        .severity-count {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+        
+        .severity-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        
+        .critical .severity-count { color: var(--critical); }
+        .high .severity-count { color: var(--high); }
+        .medium .severity-count { color: var(--medium); }
+        .low .severity-count { color: var(--low); }
+        
+        /* Section */
+        .section {
+            margin-bottom: 3rem;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .section-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .section-count {
+            background: var(--bg-card);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Vulnerability Cards */
+        .vuln-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .vuln-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .vuln-card:hover {
+            border-color: var(--accent);
+        }
+        
+        .vuln-card.critical { border-left: 4px solid var(--critical); }
+        .vuln-card.high { border-left: 4px solid var(--high); }
+        .vuln-card.medium { border-left: 4px solid var(--medium); }
+        .vuln-card.low { border-left: 4px solid var(--low); }
+        .vuln-card.info { border-left: 4px solid var(--info); }
+        
+        .vuln-header {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+        }
+        
+        .vuln-header:hover {
+            background: var(--bg-card-hover);
+        }
+        
+        .severity-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        
+        .severity-badge.critical { background: var(--critical-bg); color: var(--critical); }
+        .severity-badge.high { background: var(--high-bg); color: var(--high); }
+        .severity-badge.medium { background: var(--medium-bg); color: var(--medium); }
+        .severity-badge.low { background: var(--low-bg); color: var(--low); }
+        .severity-badge.info { background: var(--info-bg); color: var(--info); }
+        
+        .vuln-info {
+            flex: 1;
+        }
+        
+        .vuln-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .vuln-location {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        .vuln-toggle {
+            color: var(--text-muted);
+            transition: transform 0.3s ease;
+        }
+        
+        .vuln-card.expanded .vuln-toggle {
+            transform: rotate(180deg);
+        }
+        
+        .vuln-details {
+            display: none;
+            padding: 1rem 1.5rem;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+        }
+        
+        .vuln-card.expanded .vuln-details {
+            display: block;
+        }
+        
+        .detail-row {
+            display: flex;
+            margin-bottom: 0.75rem;
+        }
+        
+        .detail-label {
+            width: 120px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+        }
+        
+        .detail-value {
+            flex: 1;
+            font-size: 0.875rem;
+        }
+        
+        .code-block {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8125rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .data-flow {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: var(--bg-primary);
+            border-radius: 8px;
+        }
+        
+        .flow-step {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+        }
+        
+        .flow-step:not(:last-child) {
+            border-bottom: 1px dashed var(--border);
+        }
+        
+        .flow-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+        
+        .flow-icon.source { background: var(--critical-bg); color: var(--critical); }
+        .flow-icon.propagation { background: var(--medium-bg); color: var(--medium); }
+        .flow-icon.sink { background: var(--info-bg); color: var(--info); }
+        
+        .flow-content {
+            flex: 1;
+        }
+        
+        .flow-type {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+        
+        .flow-code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8125rem;
+            color: var(--text-secondary);
+        }
+        
+        .fix-suggestion {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-radius: 8px;
+        }
+        
+        .fix-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            color: var(--low);
+            margin-bottom: 0.5rem;
+        }
+        
+        .fix-text {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+        
+        /* Dependency Cards */
+        .dep-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        
+        .dep-card:hover {
+            border-color: var(--accent);
+        }
+        
+        .dep-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .dep-name {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .dep-version {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            background: var(--bg-primary);
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+        }
+        
+        .dep-cve {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8125rem;
+            color: var(--accent);
+            background: var(--accent-glow);
+            padding: 0.125rem 0.5rem;
+            border-radius: 4px;
+        }
+        
+        .dep-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+        
+        .dep-fix {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8125rem;
+            color: var(--low);
+            background: var(--low-bg);
+            padding: 0.375rem 0.75rem;
+            border-radius: 6px;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            border-top: 1px solid var(--border);
+            margin-top: 3rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .vuln-card, .dep-card, .stat-card {
+            animation: fadeIn 0.5s ease forwards;
+        }
+        
+        /* No issues message */
+        .no-issues {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+        
+        .no-issues-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .severity-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .detail-row {
+                flex-direction: column;
+            }
+            
+            .detail-label {
+                width: auto;
+                margin-bottom: 0.25rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <div class="logo-icon">🛡️</div>
+                <span class="logo-text">NodeSecReview</span>
+            </div>
+            <p class="project-name">Security Report for <strong>vulnerable-app</strong></p>
+            <p class="scan-time">Generated on December 09, 2025 at 14:44:49</p>
+        </header>
+        
+        <!-- Stats Grid -->
+        <div class="stats-grid">
+            <!-- Security Grade -->
+            <div class="stat-card grade-card">
+                <div class="stat-label">Security Grade</div>
+                <div class="grade-details">
+                    <div class="grade-circle">F</div>
+                    <div class="score-bar">
+                        <div class="score-bar-bg">
+                            <div class="score-bar-fill"></div>
+                        </div>
+                        <div class="score-text">Score: 0/100</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Severity Breakdown -->
+            <div class="stat-card">
+                <div class="stat-label">Issues by Severity</div>
+                <div class="severity-grid">
+                    <div class="severity-item critical">
+                        <div class="severity-count">13</div>
+                        <div class="severity-label">Critical</div>
+                    </div>
+                    <div class="severity-item high">
+                        <div class="severity-count">18</div>
+                        <div class="severity-label">High</div>
+                    </div>
+                    <div class="severity-item medium">
+                        <div class="severity-count">12</div>
+                        <div class="severity-label">Medium</div>
+                    </div>
+                    <div class="severity-item low">
+                        <div class="severity-count">23</div>
+                        <div class="severity-label">Low</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="stat-card">
+                <div class="stat-label">Files Scanned</div>
+                <div class="stat-value">1</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Lines of Code</div>
+                <div class="stat-value">381</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Code Vulnerabilities</div>
+                <div class="stat-value">50</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-label">Vulnerable Dependencies</div>
+                <div class="stat-value">18</div>
+            </div>
+        </div>
+        
+        <!-- Code Vulnerabilities Section -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <div class="section-icon">🔍</div>
+                    Code Vulnerabilities
+                </h2>
+                <span class="section-count">50 issues</span>
+            </div>
+            
+            <div class="vuln-list">
+                
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Code Injection via user_input</div>
+                        <div class="vuln-location">server.js:294</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">eval() executes arbitrary JavaScript. Tainted data from user_input (line 290) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-95</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const result = eval(expression);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 290)</div>
+                            <div class="flow-code">const expression = req.body.expression;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 294)</div>
+                            <div class="flow-code">const result = eval(expression);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid eval() - use JSON.parse() for data, or safer alternatives</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Code Injection via user_input</div>
+                        <div class="vuln-location">server.js:294</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">eval() executes arbitrary JavaScript. Tainted data from user_input (line 290) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-95</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const result = eval(expression);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 290)</div>
+                            <div class="flow-code">const expression = req.body.expression;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon propagation">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">propagation (Line 294)</div>
+                            <div class="flow-code">const result = eval(expression);...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 294)</div>
+                            <div class="flow-code">const result = eval(expression);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid eval() - use JSON.parse() for data, or safer alternatives</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Code Injection via user_input</div>
+                        <div class="vuln-location">server.js:305</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">new Function() creates function from string. Tainted data from user_input (line 302) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-95</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const fn = new Function(&#39;data&#39;, code);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 302)</div>
+                            <div class="flow-code">const code = req.query.code;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 305)</div>
+                            <div class="flow-code">const fn = new Function(&#39;data&#39;, code);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid creating functions from strings</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Code Injection via user_input</div>
+                        <div class="vuln-location">server.js:305</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">new Function() creates function from string. Tainted data from user_input (line 317) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-95</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const fn = new Function(&#39;data&#39;, code);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 317)</div>
+                            <div class="flow-code">const data = req.body.data;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 305)</div>
+                            <div class="flow-code">const fn = new Function(&#39;data&#39;, code);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid creating functions from strings</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Code Injection via user_input</div>
+                        <div class="vuln-location">server.js:305</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">new Function() creates function from string. Tainted data from user_input (line 317) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-95</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const fn = new Function(&#39;data&#39;, code);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 317)</div>
+                            <div class="flow-code">const data = req.body.data;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon propagation">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">propagation (Line 305)</div>
+                            <div class="flow-code">const fn = new Function(&#39;data&#39;, code);...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 305)</div>
+                            <div class="flow-code">const fn = new Function(&#39;data&#39;, code);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid creating functions from strings</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Path Traversal via user_input</div>
+                        <div class="vuln-location">server.js:143</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">File read with potential path traversal. Tainted data from user_input (line 150) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-22</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 150)</div>
+                            <div class="flow-code">const file = req.query.file;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 143)</div>
+                            <div class="flow-code">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use path.basename() and validate against allowed directory</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Path Traversal via user_input</div>
+                        <div class="vuln-location">server.js:143</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">File read with potential path traversal. Tainted data from user_input (line 317) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-22</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 317)</div>
+                            <div class="flow-code">const data = req.body.data;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 143)</div>
+                            <div class="flow-code">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use path.basename() and validate against allowed directory</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Path Traversal via user_input</div>
+                        <div class="vuln-location">server.js:143</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">File read with potential path traversal. Tainted data from user_input (line 191) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-22</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 191)</div>
+                            <div class="flow-code">const name = req.query.name;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon propagation">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">propagation (Line 141)</div>
+                            <div class="flow-code">const filepath = path.join(__dirname, &#39;uploads&#39;, filename);...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 143)</div>
+                            <div class="flow-code">fs.readFile(filepath, &#39;utf8&#39;, (err, data) =&gt; {...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use path.basename() and validate against allowed directory</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Path Traversal via user_input</div>
+                        <div class="vuln-location">server.js:153</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Express sendFile with potential traversal. Tainted data from user_input (line 150) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-22</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">res.sendFile(file);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 150)</div>
+                            <div class="flow-code">const file = req.query.file;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 153)</div>
+                            <div class="flow-code">res.sendFile(file);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use root option and validate paths</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Server-Side Request Forgery via user_input</div>
+                        <div class="vuln-location">server.js:177</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">fetch() with user-controlled URL. Tainted data from user_input (line 174) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-918</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">await fetch(webhookUrl, {</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 174)</div>
+                            <div class="flow-code">const webhookUrl = req.body.callback_url;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 177)</div>
+                            <div class="flow-code">await fetch(webhookUrl, {...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Validate URLs against allowlist of domains</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Server-Side Request Forgery via user_input</div>
+                        <div class="vuln-location">server.js:166</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">axios request with user-controlled URL. Tainted data from user_input (line 240) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-918</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const response = await axios.get(url);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 240)</div>
+                            <div class="flow-code">const url = req.query.url;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 166)</div>
+                            <div class="flow-code">const response = await axios.get(url);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Validate URLs against allowlist</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Server-Side Request Forgery via user_input</div>
+                        <div class="vuln-location">server.js:166</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">axios request with user-controlled URL. Tainted data from user_input (line 240) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-918</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const response = await axios.get(url);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 240)</div>
+                            <div class="flow-code">const url = req.query.url;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon propagation">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">propagation (Line 166)</div>
+                            <div class="flow-code">const response = await axios.get(url);...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 166)</div>
+                            <div class="flow-code">const response = await axios.get(url);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Validate URLs against allowlist</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Open Redirect via user_input</div>
+                        <div class="vuln-location">server.js:243</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Express redirect with user-controlled URL. Tainted data from user_input (line 240) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-601</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">res.redirect(url);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 240)</div>
+                            <div class="flow-code">const url = req.query.url;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 243)</div>
+                            <div class="flow-code">res.redirect(url);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Validate redirect URLs against allowlist</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Open Redirect via user_input</div>
+                        <div class="vuln-location">server.js:250</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Express redirect with user-controlled URL. Tainted data from user_input (line 247) flows to dangerous sink.</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-601</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">res.redirect(302, next);</div>
+                    
+                <div class="data-flow">
+                    <div class="detail-label" style="margin-bottom: 0.5rem;">Data Flow:</div>
+                    
+                    <div class="flow-step">
+                        <div class="flow-icon source">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">source (Line 247)</div>
+                            <div class="flow-code">const next = req.query.next || &#39;/&#39;;...</div>
+                        </div>
+                    </div>
+                
+                    <div class="flow-step">
+                        <div class="flow-icon sink">→</div>
+                        <div class="flow-content">
+                            <div class="flow-type">sink (Line 250)</div>
+                            <div class="flow-code">res.redirect(302, next);...</div>
+                        </div>
+                    </div>
+                
+                </div>
+            
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Validate redirect URLs against allowlist</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Lodash Merge Prototype Pollution</div>
+                        <div class="vuln-location">server.js:229</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">lodash merge() with user input can cause prototype pollution</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-1321</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const config = _.merge(defaults, req.body);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Upgrade lodash and validate input keys</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">CORS Allow All Origins</div>
+                        <div class="vuln-location">server.js:347</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">CORS configured to allow all origins, which may expose API to unauthorized sites</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-942</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">res.header(&#39;Access-Control-Allow-Origin&#39;, &#39;*&#39;);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Specify allowed origins explicitly</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Weak Hash Algorithm (MD5)</div>
+                        <div class="vuln-location">server.js:320</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">MD5 is cryptographically broken and should not be used for security</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-328</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const hash = crypto.createHash(&#39;md5&#39;).update(data).digest(&#39;hex&#39;);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use SHA-256 or better</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Insecure Random for Security</div>
+                        <div class="vuln-location">server.js:327</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Math.random() is not cryptographically secure</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-338</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const token = Math.random().toString(36).substring(2);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use crypto.randomBytes() for security-sensitive randomness</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card medium">
+                <div class="vuln-header">
+                    <span class="severity-badge medium">medium</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Insecure Random for Security</div>
+                        <div class="vuln-location">server.js:365</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Math.random() is not cryptographically secure</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-338</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">return Math.random().toString(36).substring(2);  // VULNERABLE: Weak randomness</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use crypto.randomBytes() for security-sensitive randomness</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">JWT Without Verification</div>
+                        <div class="vuln-location">server.js:262</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">JWT decoded without signature verification, accepting forged tokens</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-347</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const decoded = jwt.decode(token);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Always verify JWT signatures</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">SSL Certificate Verification Disabled</div>
+                        <div class="vuln-location">server.js:358</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">SSL/TLS certificate verification is disabled, allowing MITM attacks</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-295</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">process.env.NODE_TLS_REJECT_UNAUTHORIZED = &#39;0&#39;;  // VULNERABLE: Disables SSL verification</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Enable certificate verification in production</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:49</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/users&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:61</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/login&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:83</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/products&#39;, async (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:96</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/search&#39;, async (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:111</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/ping&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:123</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/convert&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:137</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/files&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:149</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/download&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:161</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/fetch&#39;, async (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:173</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/webhook&#39;, async (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:190</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/greet&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:197</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/search-results&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:216</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/settings&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:225</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/config&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:239</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/redirect&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:246</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/goto&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:258</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/profile&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:272</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/session&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:289</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/calculate&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:301</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/template&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:316</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.post(&#39;/hash&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card low">
+                <div class="vuln-header">
+                    <span class="severity-badge low">low</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Missing Rate Limiting</div>
+                        <div class="vuln-location">server.js:325</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">API endpoints may lack rate limiting, vulnerable to DoS/brute force</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-770</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">app.get(&#39;/token&#39;, (req, res) =&gt; {</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Implement rate limiting with express-rate-limit</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">MongoDB Injection via $where</div>
+                        <div class="vuln-location">server.js:100</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">$where operator executes JavaScript, vulnerable to injection</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-943</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">$where: `this.name.includes(&#39;${searchTerm}&#39;)`  // VULNERABLE: Code injection</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Avoid $where, use standard MongoDB query operators</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card info">
+                <div class="vuln-header">
+                    <span class="severity-badge info">info</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Console.log in Production</div>
+                        <div class="vuln-location">server.js:375</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Console.log statements may leak sensitive data</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-532</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">console.log(`Server running on port ${PORT}`);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use proper logging library with log levels</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card info">
+                <div class="vuln-header">
+                    <span class="severity-badge info">info</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Console.log in Production</div>
+                        <div class="vuln-location">server.js:376</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Console.log statements may leak sensitive data</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-532</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">console.log(&#39;WARNING: This is a vulnerable demo app!&#39;);</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use proper logging library with log levels</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Hardcoded MongoDB Connection String</div>
+                        <div class="vuln-location">server.js:40</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">MongoDB connection string with credentials detected</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-798</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const mongoUri = &#39;mongodb://admin:password123@localhost:27017/myapp&#39;;  // VULNERABLE</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use environment variables: process.env.MONGODB_URI</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card critical">
+                <div class="vuln-header">
+                    <span class="severity-badge critical">critical</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Hardcoded JWT Secret</div>
+                        <div class="vuln-location">server.js:29</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">JWT signing secret detected</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-798</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">const JWT_SECRET = &#39;***MASKED***&#39;;  // VULNERABLE: Hardcoded secret</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use environment variables: process.env.JWT_SECRET</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Hardcoded Password in Code</div>
+                        <div class="vuln-location">server.js:35</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Hardcoded password detected</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-798</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">    password: &#39;admin123!@#&#39;,  // VULNERABLE: Hardcoded database password</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use environment variables or secrets manager</div>
+                    </div>
+                </div>
+            </div>
+        
+
+            <div class="vuln-card high">
+                <div class="vuln-header">
+                    <span class="severity-badge high">high</span>
+                    <div class="vuln-info">
+                        <div class="vuln-title">Hardcoded Password in Code</div>
+                        <div class="vuln-location">server.js:65</div>
+                    </div>
+                    <span class="vuln-toggle">▼</span>
+                </div>
+                <div class="vuln-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Description:</span>
+                        <span class="detail-value">Hardcoded password detected</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">CWE:</span>
+                        <span class="detail-value">CWE-798</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Code:</span>
+                    </div>
+                    <div class="code-block">    const query = `SELECT * FROM users WHERE username = &#39;${username}&#39; AND password = &#39;${password}&#39;`;</div>
+                    
+                    <div class="fix-suggestion">
+                        <div class="fix-title">💡 Recommendation</div>
+                        <div class="fix-text">Use environment variables or secrets manager</div>
+                    </div>
+                </div>
+            </div>
+        
+            </div>
+        </section>
+        
+        <!-- Dependency Vulnerabilities Section -->
+        <section class="section">
+            <div class="section-header">
+                <h2 class="section-title">
+                    <div class="section-icon">📦</div>
+                    Vulnerable Dependencies
+                </h2>
+                <span class="section-count">18 issues</span>
+            </div>
+            
+            <div class="vuln-list">
+                
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge low">low</span>
+                    <span class="dep-name">express</span>
+                    <span class="dep-version">4.17.1</span>
+                    <span class="dep-cve">CVE-2024-43796</span>
+                </div>
+                <p class="dep-description">express vulnerable to XSS via response.redirect()</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 4.20.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">express</span>
+                    <span class="dep-version">4.17.1</span>
+                    <span class="dep-cve">CVE-2024-29041</span>
+                </div>
+                <p class="dep-description">Express.js Open Redirect in malformed URLs</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 4.19.2
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge critical">critical</span>
+                    <span class="dep-name">mongoose</span>
+                    <span class="dep-version">5.11.15</span>
+                    <span class="dep-cve">CVE-2023-3696</span>
+                </div>
+                <p class="dep-description">Mongoose Prototype Pollution vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 7.3.3
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">mongoose</span>
+                    <span class="dep-version">5.11.15</span>
+                    <span class="dep-cve">CVE-2022-2564</span>
+                </div>
+                <p class="dep-description">automattic/mongoose vulnerable to Prototype pollution via Schema.path</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 6.4.6
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge critical">critical</span>
+                    <span class="dep-name">mongoose</span>
+                    <span class="dep-version">5.11.15</span>
+                    <span class="dep-cve">CVE-2022-24304</span>
+                </div>
+                <p class="dep-description">Mongoose Vulnerable to Prototype Pollution in Schema Object</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 6.4.6
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">mongoose</span>
+                    <span class="dep-version">5.11.15</span>
+                    <span class="dep-cve">CVE-2024-53900</span>
+                </div>
+                <p class="dep-description">Mongoose search injection vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 8.8.3
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge critical">critical</span>
+                    <span class="dep-name">mongoose</span>
+                    <span class="dep-version">5.11.15</span>
+                    <span class="dep-cve">CVE-2025-23061</span>
+                </div>
+                <p class="dep-description">Mongoose search injection vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 8.9.5
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">jsonwebtoken</span>
+                    <span class="dep-version">8.5.1</span>
+                    <span class="dep-cve">CVE-2022-23539</span>
+                </div>
+                <p class="dep-description">jsonwebtoken unrestricted key type could lead to legacy keys usage </p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 9.0.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">jsonwebtoken</span>
+                    <span class="dep-version">8.5.1</span>
+                    <span class="dep-cve">CVE-2022-23541</span>
+                </div>
+                <p class="dep-description">jsonwebtoken&#39;s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 9.0.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">jsonwebtoken</span>
+                    <span class="dep-version">8.5.1</span>
+                    <span class="dep-cve">CVE-2022-23540</span>
+                </div>
+                <p class="dep-description">jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 9.0.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">lodash</span>
+                    <span class="dep-version">4.17.20</span>
+                    <span class="dep-cve">CVE-2020-28500</span>
+                </div>
+                <p class="dep-description">Regular Expression Denial of Service (ReDoS) in lodash</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 4.17.21
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">lodash</span>
+                    <span class="dep-version">4.17.20</span>
+                    <span class="dep-cve">CVE-2021-23337</span>
+                </div>
+                <p class="dep-description">Command Injection in lodash</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 4.17.21
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">axios</span>
+                    <span class="dep-version">0.21.1</span>
+                    <span class="dep-cve">CVE-2025-58754</span>
+                </div>
+                <p class="dep-description">Axios is vulnerable to DoS attack through lack of data size check</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 1.12.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">axios</span>
+                    <span class="dep-version">0.21.1</span>
+                    <span class="dep-cve">CVE-2021-3749</span>
+                </div>
+                <p class="dep-description">axios Inefficient Regular Expression Complexity vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 0.21.2
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge high">high</span>
+                    <span class="dep-name">axios</span>
+                    <span class="dep-version">0.21.1</span>
+                    <span class="dep-cve">CVE-2025-27152</span>
+                </div>
+                <p class="dep-description">axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 1.8.2
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">axios</span>
+                    <span class="dep-version">0.21.1</span>
+                    <span class="dep-cve">CVE-2023-45857</span>
+                </div>
+                <p class="dep-description">Axios Cross-Site Request Forgery Vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 1.6.0
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge medium">medium</span>
+                    <span class="dep-name">ejs</span>
+                    <span class="dep-version">3.1.5</span>
+                    <span class="dep-cve">CVE-2024-33883</span>
+                </div>
+                <p class="dep-description">ejs lacks certain pollution protection</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 3.1.10
+                </span>
+            </div>
+        
+
+            <div class="dep-card">
+                <div class="dep-header">
+                    <span class="severity-badge critical">critical</span>
+                    <span class="dep-name">ejs</span>
+                    <span class="dep-version">3.1.5</span>
+                    <span class="dep-cve">CVE-2022-29078</span>
+                </div>
+                <p class="dep-description">ejs template injection vulnerability</p>
+                <span class="dep-fix">
+                    ✓ Fix: Upgrade to 3.1.7
+                </span>
+            </div>
+        
+            </div>
+        </section>
+        
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Generated by <strong>NodeSecReview</strong> - Node.js Security Scanner</p>
+            <p>Course Project - Finding Vulnerabilities in Node.js Backend Systems</p>
+        </footer>
+    </div>
+    
+    <script>
+        // Toggle vulnerability card expansion
+        document.querySelectorAll('.vuln-header').forEach(header => {
+            header.addEventListener('click', () => {
+                header.closest('.vuln-card').classList.toggle('expanded');
+            });
+        });
+        
+        // Animate score bar on load
+        setTimeout(() => {
+            document.querySelector('.score-bar-fill').style.width = '0%';
+        }, 100);
+    </script>
+</body>
+</html>
